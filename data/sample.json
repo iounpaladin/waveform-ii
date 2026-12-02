@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "production": {
+    "title": "Hamlet",
+    "audioRoot": "audio/"
+  },
+  "outputs": [
+    { "id": "main", "channels": [0, 1] }
+  ],
+  "filterPresets": {
+    "distant": [
+      { "type": "lowpass", "freq": 2500, "q": 0.7 },
+      { "type": "highshelf", "freq": 6000, "gain": -6 }
+    ],
+    "radio-voice": [
+      { "type": "highpass", "freq": 400, "q": 0.7 },
+      { "type": "lowpass", "freq": 3400, "q": 0.7 },
+      { "type": "peak", "freq": 1800, "q": 1.0, "gain": 4 }
+    ]
+  },
+  "cues": [
+    {
+      "id": "storm-open",
+      "number": "1",
+      "kind": "audio",
+      "name": "Storm opening",
+      "hotkey": "F1",
+      "note": {
+        "scene": "1.1",
+        "line": "After \"Who's there?\"",
+        "text": "Thunder swells slowly, rain continues underneath until cue 3."
+      },
+      "mode": "parallel",
+      "output": "main",
+      "filters": [{ "preset": "distant" }],
+      "tracks": [
+        { "file": "thunder.wav", "gain": -3 },
+        { "file": "rain-loop.wav", "gain": -12, "loop": true }
+      ]
+    },
+    {
+      "id": "ghost-entrance",
+      "number": "2",
+      "kind": "audio",
+      "name": "Ghost entrance",
+      "hotkey": "F2",
+      "note": { "scene": "1.1", "line": "\"Peace, break thee off\"" },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        { "file": "stinger.wav", "gain": 0 },
+        {
+          "file": "ghost-underscore.wav",
+          "gain": -6,
+          "delay": 0.5,
+          "start": 2.0,
+          "end": 95.0,
+          "filters": [{ "type": "lowpass", "freq": 4000, "q": 0.7 }]
+        }
+      ]
+    },
+    {
+      "id": "storm-fade",
+      "number": "3",
+      "kind": "action",
+      "name": "Fade out storm",
+      "hotkey": "F3",
+      "note": { "scene": "1.2", "line": "Light change to interior" },
+      "action": "fade",
+      "targets": ["storm-open"],
+      "params": { "toGain": -60, "duration": 4.0, "curve": "log", "thenStop": true }
+    },
+    {
+      "id": "skip-ghost",
+      "number": "4",
+      "kind": "action",
+      "name": "Skip to underscore",
+      "hotkey": "F4",
+      "action": "skip",
+      "targets": ["ghost-entrance"]
+    },
+    {
+      "id": "kill-all",
+      "number": "5",
+      "kind": "action",
+      "name": "Stop everything",
+      "hotkey": "ctrl+shift+K",
+      "action": "stop",
+      "targets": ["*"]
+    }
+  ]
+}

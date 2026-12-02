@@ -1,0 +1,197 @@
+package com.steinbergfour.max.ui;
+
+import com.steinbergfour.max.control.HotkeyMap;
+import com.steinbergfour.max.model.ActionCue;
+import com.steinbergfour.max.model.ActionParams;
+import com.steinbergfour.max.model.AudioCue;
+import com.steinbergfour.max.model.Cue;
+import com.sun.javafx.collections.ImmutableObservableList;
+import com.sun.source.tree.Tree;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.fxml.Initializable;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
+import javafx.util.Callback;
+
+import java.net.URL;
+import java.util.List;
+import java.util.ResourceBundle;
+
+public class Controller implements Initializable {
+    @FXML
+    private Button pausePlay;
+    @FXML
+    private Button go;
+    @FXML
+    private Button stop;
+    @FXML
+    private Canvas fft;
+    @FXML
+    private Pane canvasPane;
+    @FXML
+    private VBox vbox;
+    @FXML
+    private SplitPane mainPane;
+    @FXML
+    private TableView<Cue> cueTable;
+    @FXML
+    private TableColumn<Cue, String> name;
+    @FXML
+    private TableColumn<Cue, String> hotkey;
+    @FXML
+    private TableColumn<Cue, String> scene;
+    @FXML
+    private TableColumn<Cue, String> reminder;
+    @FXML
+    private TreeView<String> detailView;
+    private ActionParams params;
+
+    @Override
+    public void initialize(URL url, ResourceBundle resourceBundle) {
+        pausePlay.setText("Pause");
+
+        fft.widthProperty().bind(canvasPane.widthProperty());
+        fft.heightProperty().bind(canvasPane.heightProperty());
+
+        fft.widthProperty().addListener(obs -> draw());
+        fft.heightProperty().addListener(obs -> draw());
+
+        name.setCellValueFactory(new Callback<TableColumn.CellDataFeatures<Cue, String>, ObservableValue<String>>() {
+            @Override
+            public ObservableValue<String> call(TableColumn.CellDataFeatures<Cue, String> cueStringCellDataFeatures) {
+                return new SimpleStringProperty(cueStringCellDataFeatures.getValue().name());
+            }
+        });
+        hotkey.setCellValueFactory(new Callback<TableColumn.CellDataFeatures<Cue, String>, ObservableValue<String>>() {
+            @Override
+            public ObservableValue<String> call(TableColumn.CellDataFeatures<Cue, String> cueStringCellDataFeatures) {
+                return new SimpleStringProperty(HotkeyMap.formatHotkey(cueStringCellDataFeatures.getValue().hotkey()));
+            }
+        });
+        scene.setCellValueFactory(new Callback<TableColumn.CellDataFeatures<Cue, String>, ObservableValue<String>>() {
+            @Override
+            public ObservableValue<String> call(TableColumn.CellDataFeatures<Cue, String> cueStringCellDataFeatures) {
+                var note = cueStringCellDataFeatures.getValue().note();
+                if (note == null) return new SimpleStringProperty("");
+                if (note.line() != null && !note.line().isEmpty()) {
+                    return new SimpleStringProperty(note.scene() + " " + note.line());
+                }
+                return new SimpleStringProperty(note.scene());
+            }
+        });
+        reminder.setCellValueFactory(new Callback<TableColumn.CellDataFeatures<Cue, String>, ObservableValue<String>>() {
+            @Override
+            public ObservableValue<String> call(TableColumn.CellDataFeatures<Cue, String> cueStringCellDataFeatures) {
+                var note = cueStringCellDataFeatures.getValue().note();
+                if (note != null)
+                    return new SimpleStringProperty(note.text());
+                return new SimpleStringProperty("");
+            }
+        });
+
+        go.setOnAction(this::go);
+        stop.setOnAction(this::stop);
+        pausePlay.setOnAction(this::pausePlay);
+
+        cueTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSelection, newSelection) -> {
+            if (newSelection != null) {
+                this.select(newSelection);
+            } else {
+                this.clearSelection();
+            }
+        });
+    }
+
+    private void clearSelection() {
+        // clear tree view
+        detailView.setRoot(null);
+    }
+
+    private void select(Cue newSelection) {
+        // update tree view
+        TreeItem<String> newRoot = new TreeItem<>(newSelection.name());
+        var id = new TreeItem<>("ID");
+        id.getChildren().add(new TreeItem<>(newSelection.id()));
+        var number = new TreeItem<>("Number");
+        number.getChildren().add(new TreeItem<>(newSelection.number()));
+        var hotkey = new TreeItem<String>("Hotkey");
+        hotkey.getChildren().add(new TreeItem<>(HotkeyMap.formatHotkey(newSelection.hotkey())));
+        newRoot.getChildren().add(id);
+        newRoot.getChildren().add(number);
+        newRoot.getChildren().add(hotkey);
+
+        if (newSelection instanceof ActionCue actionCue) {
+            var action = new TreeItem<>("Action");
+            var targets = new TreeItem<>("Targets");
+            var params = new TreeItem<>("Parametres");
+            action.getChildren().add(new TreeItem<>(actionCue.action().name()));
+            for (var target : actionCue.targets()) {
+                targets.getChildren().add(new TreeItem<>(target));
+            }
+            if (actionCue.params() != null) params.getChildren().add(new TreeItem<>(
+                    actionCue.params().stringify()
+            ));
+            newRoot.getChildren().add(action);
+            newRoot.getChildren().add(targets);
+            if (actionCue.params() != null) newRoot.getChildren().add(params);
+            // action, targets, params
+        } else if (newSelection instanceof AudioCue audioCue) {
+            var mode = new TreeItem<>("Mode");
+            var output = new TreeItem<>("Output");
+            var filters = new TreeItem<>("Filters");
+            var tracks = new TreeItem<>("Tracks");
+
+            mode.getChildren().add(new TreeItem<>(audioCue.mode().name()));
+            output.getChildren().add(new TreeItem<>(audioCue.output()));
+            if (audioCue.filters() != null) for (var filter : audioCue.filters()) {
+                filters.getChildren().add(new TreeItem<>(filter.toString()));
+            }
+            if (audioCue.tracks() != null) for (var track : audioCue.tracks()) {
+                var tr = new TreeItem<>(track.toString());
+                if (track.filters() != null) for (var filter : track.filters()) {
+                    tr.getChildren().add(new TreeItem<>(filter.toString()));
+                }
+                tracks.getChildren().add(tr);
+            }
+            // mode, output, filters, tracks
+            newRoot.getChildren().add(mode);
+            newRoot.getChildren().add(output);
+            if (audioCue.filters() != null) newRoot.getChildren().add(filters);
+            if (audioCue.tracks() != null) newRoot.getChildren().add(tracks);
+        }
+
+        detailView.setRoot(newRoot);
+        newRoot.setExpanded(true);
+    }
+
+    private void pausePlay(ActionEvent actionEvent) {
+        System.out.println("pause play");
+    }
+
+    private void stop(ActionEvent actionEvent) {
+        System.out.println("stop");
+    }
+
+    private void go(ActionEvent actionEvent) {
+        System.out.println("go");
+    }
+
+    public void draw() {
+        GraphicsContext gc = fft.getGraphicsContext2D();
+        gc.clearRect(0, 0, fft.getWidth(), fft.getHeight());
+        System.out.println("a");
+    }
+
+    public void updateData(List<Cue> cues) {
+        System.out.println("hi");
+        cueTable.getItems().setAll(cues);
+    }
+}

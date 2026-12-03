@@ -34,7 +34,8 @@ public class Main extends Application {
     }
 
     @Override
-    public void start(Stage stage) throws Exception {
+    public void start(Stage stage) throws Exception { // todo: add right side panel for queue and details about playing cues,
+        // move levels bar to centre bottom and remove fft
         this.show = ShowLoader.load(Path.of("data/sample.json"));
 
         try {
@@ -44,7 +45,7 @@ public class Main extends Application {
             System.exit(1);
         }
 
-        this.cueRunner = CueRunner.of(show);
+        this.cueRunner = CueRunner.of(show, this);
         this.mapper = HotkeyMap.of(show, this.cueRunner);
 
         FXMLLoader  loader = new FXMLLoader();
@@ -75,11 +76,16 @@ public class Main extends Application {
     }
 
     public void receiveFromController(ControllerEvent event, Object[] data) {
-        System.out.println(event);
+//        System.out.println(event);
+        this.cueRunner.acceptControl(event);
     }
 
     public Show getShow() {
         return this.show;
+    }
+
+    public Controller getController() {
+        return this.controller;
     }
 
     public OmnidirectionalPubSub<ControllerEvent> getControllerCommunication() {

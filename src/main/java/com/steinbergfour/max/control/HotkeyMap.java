@@ -40,7 +40,11 @@ public class HotkeyMap {
 //                .filter(s -> !s.isEmpty())
 //                .collect(Collectors.joining("+"));
 //        return mods + (mods.isEmpty() ? "" : "+") + code.toString();
-        return new Hotkey(code.toString(), modifiers.get(KeyCode.SHIFT), modifiers.get(KeyCode.CONTROL), modifiers.get(KeyCode.ALT)).toString();
+        return toHotkey(code, modifiers).toString();
+    }
+
+    public static Hotkey toHotkey(KeyCode code, Map<KeyCode, Boolean> modifiers) {
+        return new Hotkey(code.toString(), modifiers.get(KeyCode.SHIFT), modifiers.get(KeyCode.CONTROL), modifiers.get(KeyCode.ALT));
     }
 
     public static HotkeyMap of(Show show, CueRunner cueRunner) {
@@ -53,9 +57,7 @@ public class HotkeyMap {
             if (this.modifiers.containsKey(event.getCode())) {
                 this.modifiers.put(event.getCode(), true);
             } else {
-                // process key
-
-                System.out.println(formatModifiers(event.getCode(), this.modifiers)); // todo
+                this.runner.run(toHotkey(event.getCode(), this.modifiers));
             }
         } else {
             // key released, we only care about this for modifier keys

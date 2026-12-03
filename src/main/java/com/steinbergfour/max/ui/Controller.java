@@ -58,6 +58,7 @@ public class Controller implements Initializable {
     private Main main;
     private int whoami;
     private boolean paused = false;
+    private Cue selection = null;
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -124,9 +125,11 @@ public class Controller implements Initializable {
     private void clearSelection() {
         // clear tree view
         detailView.setRoot(null);
+        this.selection = null;
     }
 
     private void select(Cue newSelection) {
+        this.selection = newSelection;
         // update tree view
         TreeItem<String> newRoot = new TreeItem<>(newSelection.name());
         var id = new TreeItem<>("ID");
@@ -191,7 +194,7 @@ public class Controller implements Initializable {
             newRoot.getChildren().add(output);
             if (audioCue.filters() != null) newRoot.getChildren().add(filters);
             if (audioCue.tracks() != null) newRoot.getChildren().add(tracks);
-        }
+        } // todo: show a progress bar for each track
 
         detailView.setRoot(newRoot);
         newRoot.setExpanded(true);
@@ -226,7 +229,7 @@ public class Controller implements Initializable {
     public void draw() {
         GraphicsContext gc = fft.getGraphicsContext2D();
         gc.clearRect(0, 0, fft.getWidth(), fft.getHeight());
-        System.out.println("a");
+        System.out.println("draw");
     }
 
     private void updateData(List<Cue> cues) {
@@ -246,5 +249,9 @@ public class Controller implements Initializable {
     public void setup(Main main) {
         this.main = main;
         this.whoami = this.main.getControllerCommunication().subscribe(this::receive);
+    }
+
+    public Cue getSelection() {
+        return this.selection;
     }
 }

@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 public sealed interface Cue permits AudioCue, ActionCue {
     String id();
     String number();
+    String group();
     String name();
     String hotkey();   // nullable
     Note note();       // nullable

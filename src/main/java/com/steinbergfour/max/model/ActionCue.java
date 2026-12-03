@@ -8,6 +8,7 @@ public record ActionCue(
         String id,
         String number,
         String name,
+        String group,
         String hotkey,
         Note note,
         Action action,

@@ -29,6 +29,7 @@
                             <TableColumn fx:id="hotkey" prefWidth="75.0" text="Hotkey" />
                               <TableColumn fx:id="scene" prefWidth="75.0" text="Scene" />
                               <TableColumn fx:id="reminder" prefWidth="75.0" text="Reminder" />
+                              <TableColumn fx:id="group" prefWidth="75.0" text="Group" />
                           </columns>
                            <columnResizePolicy>
                               <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />

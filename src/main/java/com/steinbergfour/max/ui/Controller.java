@@ -1,10 +1,9 @@
 package com.steinbergfour.max.ui;
 
+import com.steinbergfour.max.Main;
+import com.steinbergfour.max.control.ControllerEvent;
 import com.steinbergfour.max.control.HotkeyMap;
-import com.steinbergfour.max.model.ActionCue;
-import com.steinbergfour.max.model.ActionParams;
-import com.steinbergfour.max.model.AudioCue;
-import com.steinbergfour.max.model.Cue;
+import com.steinbergfour.max.model.*;
 import com.sun.javafx.collections.ImmutableObservableList;
 import com.sun.source.tree.Tree;
 import javafx.beans.property.SimpleStringProperty;
@@ -24,6 +23,7 @@ import javafx.util.Callback;
 import java.net.URL;
 import java.util.List;
 import java.util.ResourceBundle;
+import java.util.concurrent.Callable;
 
 public class Controller implements Initializable {
     @FXML
@@ -51,8 +51,13 @@ public class Controller implements Initializable {
     @FXML
     private TableColumn<Cue, String> reminder;
     @FXML
+    private TableColumn<Cue, String> group;
+    @FXML
     private TreeView<String> detailView;
     private ActionParams params;
+    private Main main;
+    private int whoami;
+    private boolean paused = false;
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -96,6 +101,12 @@ public class Controller implements Initializable {
                 return new SimpleStringProperty("");
             }
         });
+        group.setCellValueFactory(new Callback<TableColumn.CellDataFeatures<Cue, String>, ObservableValue<String>>() {
+            @Override
+            public ObservableValue<String> call(TableColumn.CellDataFeatures<Cue, String> cueStringCellDataFeatures) {
+                return new SimpleStringProperty(cueStringCellDataFeatures.getValue().group());
+            }
+        });
 
         go.setOnAction(this::go);
         stop.setOnAction(this::stop);
@@ -120,12 +131,26 @@ public class Controller implements Initializable {
         TreeItem<String> newRoot = new TreeItem<>(newSelection.name());
         var id = new TreeItem<>("ID");
         id.getChildren().add(new TreeItem<>(newSelection.id()));
+
+        var group = new TreeItem<>("Group " + newSelection.group());
+
+        if (this.main != null && newSelection.group() != null) {
+            Show show = this.main.getShow();
+            GroupSpec g = show.groups().get(newSelection.group());
+
+            if (g != null) {
+                var policy = new TreeItem<>(String.format("%s [%.2f %s]", g.policy(), g.duration() != null ? g.duration() : 0, g.curve()));
+                group.getChildren().add(policy);
+            }
+        }
+
         var number = new TreeItem<>("Number");
         number.getChildren().add(new TreeItem<>(newSelection.number()));
-        var hotkey = new TreeItem<String>("Hotkey");
+        var hotkey = new TreeItem<>("Hotkey");
         hotkey.getChildren().add(new TreeItem<>(HotkeyMap.formatHotkey(newSelection.hotkey())));
         newRoot.getChildren().add(id);
         newRoot.getChildren().add(number);
+        newRoot.getChildren().add(group);
         newRoot.getChildren().add(hotkey);
 
         if (newSelection instanceof ActionCue actionCue) {
@@ -173,15 +198,29 @@ public class Controller implements Initializable {
     }
 
     private void pausePlay(ActionEvent actionEvent) {
-        System.out.println("pause play");
+        this.paused = !this.paused;
+        this.sendBasicCommand(
+                this.paused ? ControllerEvent.PAUSE : ControllerEvent.PLAY
+        );
+        this.pausePlay.setText(
+                this.paused ? "Play" : "Pause"
+        );
     }
 
     private void stop(ActionEvent actionEvent) {
-        System.out.println("stop");
+        this.sendBasicCommand(ControllerEvent.STOP);
     }
 
     private void go(ActionEvent actionEvent) {
-        System.out.println("go");
+        this.sendBasicCommand(ControllerEvent.GO);
+    }
+
+    private void sendBasicCommand(ControllerEvent c) {
+        this.main.getControllerCommunication().publish(
+                c,
+                null,
+                this.whoami
+        );
     }
 
     public void draw() {
@@ -190,8 +229,22 @@ public class Controller implements Initializable {
         System.out.println("a");
     }
 
-    public void updateData(List<Cue> cues) {
-        System.out.println("hi");
+    private void updateData(List<Cue> cues) {
         cueTable.getItems().setAll(cues);
+    }
+
+    @SuppressWarnings("unchecked")
+    public void receive(ControllerEvent event, Object[] data) {
+        switch (event) {
+            case CUE_DATA:
+                var d = (List<Cue>) data[0];
+                this.updateData(d);
+                break;
+        }
+    }
+
+    public void setup(Main main) {
+        this.main = main;
+        this.whoami = this.main.getControllerCommunication().subscribe(this::receive);
     }
 }

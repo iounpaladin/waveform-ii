@@ -1,8 +1,10 @@
 package com.steinbergfour.max;
 
 import atlantafx.base.theme.Dracula;
-import atlantafx.base.theme.PrimerDark;
+import com.steinbergfour.max.communication.OmnidirectionalPubSub;
+import com.steinbergfour.max.control.ControllerEvent;
 import com.steinbergfour.max.control.CueRunner;
+import com.steinbergfour.max.control.HotkeyMap;
 import com.steinbergfour.max.model.Show;
 import com.steinbergfour.max.production.ShowLoader;
 import com.steinbergfour.max.production.ShowValidator;
@@ -12,6 +14,7 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 
 import java.nio.file.Path;
@@ -19,6 +22,11 @@ import java.util.Objects;
 
 public class Main extends Application {
     private Controller controller;
+    private Show show;
+    private CueRunner cueRunner;
+    private HotkeyMap mapper;
+    private OmnidirectionalPubSub<ControllerEvent> controllerCommunication;
+    private int whoami;
 
     public static void main(String[] args) {
         Application.setUserAgentStylesheet(new Dracula().getUserAgentStylesheet());
@@ -27,16 +35,17 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        Show show = ShowLoader.load(Path.of("data/sample.json"));
+        this.show = ShowLoader.load(Path.of("data/sample.json"));
 
         try {
-            ShowValidator.validate(show);
+            ShowValidator.validate(this.show);
         } catch (ValidationException e) {
             System.out.println(e.getMessage());
             System.exit(1);
         }
 
-        CueRunner cueRunner = new CueRunner();
+        this.cueRunner = CueRunner.of(show);
+        this.mapper = HotkeyMap.of(show, this.cueRunner);
 
         FXMLLoader  loader = new FXMLLoader();
         Parent root = loader.load(Objects.requireNonNull(getClass().getClassLoader().getResource("Main.fxml")).openStream());
@@ -44,10 +53,36 @@ public class Main extends Application {
 
         Scene scene = new Scene(root);
 
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, this.mapper::process);
+        scene.addEventFilter(KeyEvent.KEY_RELEASED, this.mapper::process);
+
         stage.setTitle(show.production().title());
         stage.setScene(scene);
         stage.show();
 
-        this.controller.updateData(show.cues());
+        this.controllerCommunication = new OmnidirectionalPubSub<>();
+        this.controller.setup(this);
+        this.whoami = this.controllerCommunication.subscribe(this::receiveFromController);
+
+        this.sendToController(
+                ControllerEvent.CUE_DATA,
+                new Object[]{this.show.cues()}
+        );
+    }
+
+    public void sendToController(ControllerEvent event, Object[] data) {
+        this.controllerCommunication.publish(event, data, this.whoami);
+    }
+
+    public void receiveFromController(ControllerEvent event, Object[] data) {
+        System.out.println(event);
+    }
+
+    public Show getShow() {
+        return this.show;
+    }
+
+    public OmnidirectionalPubSub<ControllerEvent> getControllerCommunication() {
+        return this.controllerCommunication;
     }
 }

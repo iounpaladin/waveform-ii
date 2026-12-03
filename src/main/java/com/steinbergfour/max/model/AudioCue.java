@@ -8,6 +8,7 @@ public record AudioCue(
         String id,
         String number,
         String name,
+        String group,
         String hotkey,
         Note note,
         Mode mode,

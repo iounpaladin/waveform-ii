@@ -43,7 +43,7 @@ public class CueRunner {
         if (c instanceof ActionCue axn) {
             switch (axn.action()) {
                 case FADE:
-                    break;
+                    break; // todo
                 case SKIP:
                 case STOP:
 //                case PAUSE:
@@ -51,7 +51,7 @@ public class CueRunner {
                     for (var target : axn.targets()) this.queue.control(axn.action(), target);
                     break;
                 case PAUSE, RESUME:
-                    System.out.println("pausing doesn't work yet");
+                    System.out.println("pausing doesn't work yet"); // todo
                     break;
             }
         } else if (c instanceof AudioCue audio) {

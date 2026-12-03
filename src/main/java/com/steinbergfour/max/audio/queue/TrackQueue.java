@@ -68,7 +68,7 @@ public class TrackQueue {
     }
 
     public void control(ActionCue.Action action, String target) {
-        System.out.println(action);
+        System.out.println(action); // todo
         System.out.println(target);
     }
 }

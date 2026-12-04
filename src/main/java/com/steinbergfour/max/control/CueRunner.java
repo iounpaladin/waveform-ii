@@ -1,7 +1,7 @@
 package com.steinbergfour.max.control;
 
 import com.steinbergfour.max.Main;
-import com.steinbergfour.max.audio.queue.TrackQueue;
+import com.steinbergfour.max.control.queue.TrackQueue;
 import com.steinbergfour.max.model.*;
 
 public class CueRunner {
@@ -55,13 +55,23 @@ public class CueRunner {
                     break;
             }
         } else if (c instanceof AudioCue audio) {
+            /* Policy:
+             * - Sequenced cues go into a *single main queue*
+             * - Non-sequenced cues are played immediately
+             * - You cannot queue up a non-sequenced cue
+             * - You cannot layer two different queues
+             */
             for (var track : audio.tracks()) {
                 if (audio.mode() == AudioCue.Mode.SEQUENCE) {
                     queue.queue(track, audio.filters());
                 } else {
-                    queue.play(track, audio.filters());
+                    queue.playImmediately(track, audio.filters());
                 }
             }
         }
+    }
+
+    public TrackQueue getQueue() {
+        return this.queue;
     }
 }

@@ -1,6 +1,7 @@
 package com.steinbergfour.max;
 
 import atlantafx.base.theme.Dracula;
+import com.steinbergfour.max.audio.engine.AudioEngine;
 import com.steinbergfour.max.communication.OmnidirectionalPubSub;
 import com.steinbergfour.max.control.ControllerEvent;
 import com.steinbergfour.max.control.CueRunner;
@@ -27,6 +28,7 @@ public class Main extends Application {
     private HotkeyMap mapper;
     private OmnidirectionalPubSub<ControllerEvent> controllerCommunication;
     private int whoami;
+    private AudioEngine engine;
 
     public static void main(String[] args) {
         Application.setUserAgentStylesheet(new Dracula().getUserAgentStylesheet());
@@ -45,6 +47,7 @@ public class Main extends Application {
             System.exit(1);
         }
 
+        this.engine = new AudioEngine();
         this.cueRunner = CueRunner.of(show, this);
         this.mapper = HotkeyMap.of(show, this.cueRunner);
 
@@ -90,5 +93,13 @@ public class Main extends Application {
 
     public OmnidirectionalPubSub<ControllerEvent> getControllerCommunication() {
         return this.controllerCommunication;
+    }
+
+    public CueRunner getCueRunner() {
+        return this.cueRunner;
+    }
+
+    public AudioEngine getAudioEngine() {
+        return this.engine;
     }
 }

@@ -1,23 +1,26 @@
-package com.steinbergfour.max.audio.queue;
+package com.steinbergfour.max.control.queue;
 
 import com.steinbergfour.max.model.ActionCue;
 import com.steinbergfour.max.model.FilterSpec;
 import com.steinbergfour.max.model.Track;
 
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.stream.Stream;
 
+// this class stores plain data, no audio information
 public class TrackQueue {
     private final Queue<Track> queue;
     private final List<Track> playImmediately;
+    private final List<Runnable> binds;
 
     public TrackQueue() {
         this.queue = new LinkedBlockingQueue<>();
-        this.playImmediately = new LinkedList<>();
-        // todo: inform audio engine of changes
+        this.playImmediately = Collections.synchronizedList(new LinkedList<>());
+        this.binds = new LinkedList<>();
         // audio engine should play the top of the queue and everything in playImmediately at the same time, and remove them when done
     }
 
@@ -36,9 +39,10 @@ public class TrackQueue {
         );
 
         this.queue.add(copy);
+        this.alertBinds();
     }
 
-    public void play(Track track, List<FilterSpec> filters) {
+    public void playImmediately(Track track, List<FilterSpec> filters) {
         Track copy = new Track(
                 track.file(),
                 track.gain(),
@@ -53,12 +57,37 @@ public class TrackQueue {
         );
 
         this.playImmediately.add(copy);
+        this.alertBinds();
+    }
+
+    public List<Track> currentlyUp() {
+        return
+                Stream.concat(
+                        Stream.of(this.queue.peek()),
+                        this.playImmediately.stream()
+                ).toList();
+
+    }
+
+    private void alertBinds() {
+        for (var bind : this.binds) {
+            bind.run();
+        }
+    }
+
+    public void popQueue() {
+        this.queue.poll();
+    }
+
+    public Track topQueue() {
+        return this.queue.peek();
     }
 
     public void queue(Track track) {
         this.queue(track, List.of());
     }
 
+    // contract: nobody should EVER be adding elements to our queue this way
     public Queue<Track> getQueue() {
         return this.queue;
     }
@@ -70,5 +99,14 @@ public class TrackQueue {
     public void control(ActionCue.Action action, String target) {
         System.out.println(action); // todo
         System.out.println(target);
+        // stopping vs skipping:
+        // - stopping a track removes it if it is currently playing
+        // - stopping a cue
+        // - skipping a track removes it everywhere from the queue and nowPlaying
+        // - skipping a cue skips all of its tracks no matter what
+    }
+
+    public void bindModification(Runnable bind) {
+        this.binds.add(bind);
     }
 }

@@ -54,11 +54,17 @@ public class Controller implements Initializable {
     private TableColumn<Cue, String> group;
     @FXML
     private TreeView<String> detailView;
+    @FXML
+    private TreeView<TrackCell> queue;
     private ActionParams params;
     private Main main;
     private int whoami;
     private boolean paused = false;
     private Cue selection = null;
+
+    public record TrackCell(Track track, boolean header, String title) {
+
+    }
 
     @Override
     public void initialize(URL url, ResourceBundle resourceBundle) {
@@ -120,6 +126,8 @@ public class Controller implements Initializable {
                 this.clearSelection();
             }
         });
+
+        queue.setCellFactory(_ -> new ProgressBarCell(this));
     }
 
     private void clearSelection() {
@@ -249,9 +257,34 @@ public class Controller implements Initializable {
     public void setup(Main main) {
         this.main = main;
         this.whoami = this.main.getControllerCommunication().subscribe(this::receive);
+        this.main.getCueRunner().getQueue().bindModification(this::updateQueue);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void updateQueue() {
+        var queue = new TreeItem<>(new TrackCell(null, true, "Queue"));
+        for (var item : this.getMain().getCueRunner().getQueue().getQueue()) {
+            var treeItem = new TreeItem<>(new TrackCell(item, false, ""));
+            queue.getChildren().add(treeItem);
+        }
+        var nowPlaying = new TreeItem<>(new TrackCell(null, true, "Now Playing"));
+        for (var item : this.getMain().getCueRunner().getQueue().getPlayImmediately()) {
+            var treeItem = new TreeItem<>(new TrackCell(item, false, ""));
+            nowPlaying.getChildren().add(treeItem);
+        }
+        var combine = new TreeItem<>(new TrackCell(null, true, "Playing"));
+        combine.setExpanded(true);
+        nowPlaying.setExpanded(true);
+        queue.setExpanded(true);
+        combine.getChildren().addAll(queue,  nowPlaying);
+        this.queue.setRoot(combine);
     }
 
     public Cue getSelection() {
         return this.selection;
+    }
+
+    public Main getMain() {
+        return this.main;
     }
 }

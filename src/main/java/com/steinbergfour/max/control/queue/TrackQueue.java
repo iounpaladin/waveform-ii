@@ -27,13 +27,13 @@ public class TrackQueue {
     public void queue(Track track, List<FilterSpec> filters) {
         Track copy = new Track(
                 track.file(),
-                track.gain(),
-                track.loop(),
-                track.delay(),
-                track.start(),
-                track.end(),
+                track.gain,
+                track.loop,
+                track.delay,
+                track.start,
+                track.end,
                 Stream.concat(
-                        track.filters().stream(),
+                        track.filters.stream(),
                         filters.stream()
                 ).toList()
         );
@@ -45,13 +45,13 @@ public class TrackQueue {
     public void playImmediately(Track track, List<FilterSpec> filters) {
         Track copy = new Track(
                 track.file(),
-                track.gain(),
-                track.loop(),
-                track.delay(),
-                track.start(),
-                track.end(),
+                track.gain,
+                track.loop,
+                track.delay,
+                track.start,
+                track.end,
                 Stream.concat(
-                        track.filters().stream(),
+                        track.filters.stream(),
                         filters.stream()
                 ).toList()
         );
@@ -100,6 +100,29 @@ public class TrackQueue {
     public void control(ActionCue.Action action, String target) {
         System.out.println(action); // todo
         System.out.println(target);
+        switch(action) {
+            case STOP:
+                break;
+            case SKIP:
+                if (target.equals("*")) {
+                    this.queue.clear();
+                    this.playImmediately.clear();
+                }
+                break;
+            case BREAK:
+                for (var track : this.queue) {
+                    if (track.file().equals(target)) {
+                        track.stopLoop();
+                    }
+                }
+                for (var track : this.playImmediately) {
+                    if (track.file().equals(target)) {
+                        track.stopLoop();
+                    }
+                }
+                break;
+        }
+        this.alertBinds();
         // stopping vs skipping:
         // - stopping a track removes it if it is currently playing
         // - stopping a cue

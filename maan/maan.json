@@ -164,50 +164,50 @@
               "preset": "constantLowVolume"
             }
           ]
+        },
+        {
+          "file": "11-@loop.wav",
+          "filters": [
+            {
+              "preset": "constantLowVolume"
+            }
+          ],
+          "loop": true
         }
       ]
     },
     {
-      "id": "storm-fade",
+      "id": "break-loop-cbto",
       "number": "3",
       "kind": "action",
-      "name": "Fade out storm",
+      "name": "Break Loop (CBTO)",
       "hotkey": "F3",
       "note": {
         "scene": "1.2",
         "line": "Light change to interior"
       },
-      "action": "fade",
+      "action": "break",
       "targets": [
-        "storm-open"
-      ],
-      "params": {
-        "toGain": -60,
-        "duration": 4.0,
-        "curve": "log",
-        "thenStop": true
-      }
-    },
-    {
-      "id": "skip-ghost",
-      "number": "4",
-      "kind": "action",
-      "name": "Skip to underscore",
-      "hotkey": "alt+Shift+2",
-      "action": "skip",
-      "targets": [
-        "ghost-entrance"
+        "11-@loop.wav"
       ]
     },
     {
-      "id": "kill-all",
-      "number": "5",
-      "kind": "action",
-      "name": "Stop everything",
-      "hotkey": "ctrl+shift+K",
-      "action": "stop",
-      "targets": [
-        "*"
+      "id": "cbto-refrain",
+      "name": "Refrain (CBTO)",
+      "number": "4",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "3",
+      "note": {
+        "scene": "2.1",
+        "line": "The revelers are entering!"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "12-@2.1.B.1.7.wav"
+        }
       ]
     }
   ]

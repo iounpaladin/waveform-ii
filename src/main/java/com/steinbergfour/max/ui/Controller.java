@@ -193,7 +193,7 @@ public class Controller implements Initializable {
             }
             if (audioCue.tracks() != null) for (var track : audioCue.tracks()) {
                 var tr = new TreeItem<>(track.toString());
-                if (track.filters() != null) for (var filter : track.filters()) {
+                if (track.filters != null) for (var filter : track.filters) {
                     tr.getChildren().add(new TreeItem<>(filter.toString()));
                 }
                 tracks.getChildren().add(tr);

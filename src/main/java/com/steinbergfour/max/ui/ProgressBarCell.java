@@ -39,7 +39,7 @@ public class ProgressBarCell extends TreeCell<Controller.TrackCell> {
                 label.textProperty().bind(new SimpleStringProperty(item.title()));
                 progressBar.setVisible(false);
             } else {
-                label.textProperty().bind(new SimpleStringProperty(item.track().file()));
+                label.textProperty().bind(new SimpleStringProperty((item.track().loop ? "@" : "") + item.track().file()));
                 progressBar.progressProperty().bind(ctrl.getMain().getAudioEngine().getPercentProperty(item.track()));
                 progressBar.setVisible(true);
             }

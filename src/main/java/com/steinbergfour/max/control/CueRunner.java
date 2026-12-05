@@ -27,7 +27,7 @@ public class CueRunner {
                 this.trigger(cue);
             }
         } else if (event == ControllerEvent.STOP) {
-            this.queue.control(ActionCue.Action.STOP, "*");
+            this.queue.control(ActionCue.Action.SKIP, "*");
         }
     }
 

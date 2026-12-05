@@ -2,9 +2,7 @@ package com.steinbergfour.max.audio.engine;
 
 import com.steinbergfour.max.Main;
 import com.steinbergfour.max.control.queue.TrackQueue;
-import com.steinbergfour.max.model.AudioCue;
-import com.steinbergfour.max.model.Show;
-import com.steinbergfour.max.model.Track;
+import com.steinbergfour.max.model.*;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 
@@ -126,6 +124,8 @@ public class AudioEngine {
                 10,
                 TimeUnit.MILLISECONDS
         );
+        // todo: loop is just for the queue
+        // add fire-and-forget clips for sfx on top
     }
 
     public long getLength(String file) { // in frames
@@ -153,17 +153,12 @@ public class AudioEngine {
             // if we ever are within 100ms of updatedTo, we push 100ms more of data
             // ensuring that we are always 100-199ms ahead of real time
             if (this.updatedTo - System.currentTimeMillis() < LOOKAHEAD) {
-                List<Track> toPlay = new LinkedList<>();
-                if (this.getQueue().topQueue() != null) toPlay.add(this.getQueue().topQueue());
-                toPlay.addAll(this.getQueue().getPlayImmediately());
-
-                for (var track : toPlay) {
+                if (this.getQueue().topQueue() != null) {
+                    var track = this.getQueue().topQueue();
                     if (!this.cursors.containsKey(track.file())) {
                         this.cursors.put(track.file(), new AudioCursor(0L));
                     }
                     var cursor = this.cursors.get(track.file());
-                    // todo: this is really bad, we need to combine the data for tracks instead of this absolute
-                    // horseshit
                     int offset = (int) framesToBytes(cursor.location);
                     int length = (int) framesToBytes(timeToFrames(LOOKAHEAD));
                     byte[] data = this.filenameToPCM.get(track.file());
@@ -171,11 +166,29 @@ public class AudioEngine {
                         length = data.length - offset - 1;
                         length = ((int) (length / TARGET_FORMAT.getFrameSize())) * TARGET_FORMAT.getFrameSize();
                         updated = framesToTime(bytesToFrames(length));
-                        this.getQueue().popQueue(); // todo: check for looping track
+                        if (track.loop) {
+                            this.cursors.remove(track.file());
+                        } else {
+                            this.getQueue().popQueue();
+                        }
+                    }
+
+                    byte[] copy = new byte[length];
+                    System.arraycopy(data, offset, copy, 0, length);
+
+                    for (var filter : track.filters) {
+                        if (filter.isPresetRef()) {
+                            for (var f2 : this.show.filterPresets().get(filter.preset())) {
+                                copy = this.apply(copy, length, f2, offset, data.length);
+                            }
+                        } else {
+                            // apply here
+                            copy = this.apply(copy, length, filter, offset, data.length);
+                        }
                     }
                     this.dataline.write(
-                            data,
-                            offset,
+                            copy,
+                            0,
                             length
                     );
 
@@ -192,6 +205,131 @@ public class AudioEngine {
         catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public static record StereoData(short[] left, short[] right) {}
+
+    /*
+     *             float cursor = (float) (idx - startingPosition) / (endingPosition - startingPosition);
+     *             float currentValue = this.interpolate(this.startValue, this.endValue, cursor);
+     *
+     *             // switch on this.keyframe
+     *             short newLeft = (short) (left * currentValue);
+     *             short newRight = (short) (right * currentValue);
+     *
+     *             input[idx] = (byte) (newLeft & 0xFF);
+     *             input[idx + 1] = (byte) ((newLeft >> 8) & 0xFF);
+     *             input[idx + 2] = (byte) (newRight & 0xFF);
+     *             input[idx + 3] = (byte) ((newRight >> 8) & 0xFF);
+     */
+
+    public static StereoData framesToShorts(byte[] data) {
+        short[] left = new short[data.length / 4];
+        short[] right = new short[data.length / 4];
+        for (int idx = 0; idx + 3 < data.length; idx += 4) { // stereo, 2 bytes per frame per channel
+            // little endian
+            left[idx / 4] = (short) ((data[idx] & 0xFF) | ((data[idx + 1] & 0xFF) << 8));
+            right[idx / 4] = (short) ((data[idx + 2] & 0xFF) | ((data[idx + 3] & 0xFF) << 8));
+        }
+
+        return new StereoData(left, right);
+    }
+
+    public static byte[] shortsToFrames(StereoData data) {
+        byte[] out = new byte[data.left.length * 4];
+        for (int idx = 0; idx + 3 < out.length; idx += 4) { // stereo, 2 bytes per frame per channel
+            out[idx] = (byte) (data.left[idx / 4] & 0xFF);
+            out[idx + 1] = (byte) ((data.left[idx / 4] >> 8) & 0xFF);
+            out[idx + 2] = (byte) (data.right[idx / 4] & 0xFF);
+            out[idx + 3] = (byte) ((data.right[idx / 4] >> 8) & 0xFF);
+        }
+
+        return out;
+    }
+
+    private byte[] apply(byte[] data, int length, FilterSpec filter, int bytesIntoTrack, int fullLength) {
+        var shorts = framesToShorts(data);
+        short[] left = shorts.left();
+        short[] right = shorts.right();
+
+        switch (filter.type()) { // todo: implement
+            case PEAK:
+                break;
+            case FADER:
+                var start = parseKeyframe(filter.startKey());
+                var end = parseKeyframe(filter.endKey());
+                int startingPosition = start.toIndex(fullLength);
+                int endingPosition = end.toIndex(fullLength);
+//                if (startingPosition < 0 || endingPosition < 0) return shortsToFrames(new StereoData(left, right));
+//                for (int idx = 4 * (int) Math.ceil(startingPosition / 4.0d); idx + 3 < Math.min(length, endingPosition); idx += 4) {
+//                    float cursor = (float) (idx - startingPosition) / (endingPosition - startingPosition);
+//                    double currentValue = interpolate(filter.startValue(), filter.endValue(), filter.fadeType(), cursor);
+//                    System.out.println(currentValue);
+//                    // switch on this.keyframe
+//                    System.out.println(left[idx / 4]);
+//                    left[idx / 4] = (short) (left[idx / 4] * currentValue);
+//                    System.out.println(left[idx / 4]);
+//                    right[idx / 4] = (short) (right[idx / 4] * currentValue);
+//                }
+                for (int idx = 0; idx < left.length; idx++) {
+                    int bytePosition = bytesIntoTrack + 4 * idx;
+
+                    if (bytePosition >= startingPosition && bytePosition <= endingPosition) {
+                        float cursor = (float) (endingPosition - bytePosition) / (endingPosition - startingPosition);
+
+                        double value = interpolate(filter.startValue(), filter.endValue(), filter.fadeType(), cursor);
+
+                        left[idx] = (short) (left[idx] * value);
+                        right[idx] = (short) (right[idx] * value);
+                    }
+                }
+
+                break;
+
+            case NOTCH:
+                break;
+            case LOWPASS:
+                break;
+            case HIGHPASS:
+                break;
+            case LOWSHELF:
+                break;
+            case HIGHSHELF:
+                break;
+        }
+
+        return shortsToFrames(new StereoData(left, right));
+    }
+
+    public static double interpolate(double a, double b, ActionParams.Curve curve, float cursor) {
+        double c2 = switch(curve) {
+            case LINEAR -> cursor;
+            case LOG -> cursor; // todo
+            case CUBIC -> Math.pow(cursor, 3);
+        };
+        return c2 * b + (1 - c2) * a;
+    }
+
+    public static record Key(int position, boolean fromEnd) {
+    public int toIndex(int length) {
+        return this.fromEnd ? length - position - 1 : position;
+    }
+}
+
+    public static Key parseKeyframe(String inp) {
+        int number;
+        boolean fromEnd;
+        if (inp.startsWith("-")) {
+            number = Integer.parseInt(inp.substring(1));
+            fromEnd = true;
+        } else {
+            number = Integer.parseInt(inp);
+            fromEnd = false;
+        }
+
+        float numberInSeconds = ((float) number) / 1000.0f;
+        float frames = TARGET_FORMAT.getSampleRate() * numberInSeconds * TARGET_FORMAT.getFrameSize();
+        return new Key(Math.round(frames), fromEnd);
     }
 
     public ObservableValue<Double> getPercentProperty(Track item) {

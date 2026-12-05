@@ -7,6 +7,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 
 import javax.sound.sampled.*;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -203,6 +204,33 @@ public class AudioEngine {
             }
         }
         catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void fafo(Track copy, TrackQueue queue) {
+        try {
+            Clip c = AudioSystem.getClip();
+            c.addLineListener(
+                    (event -> {
+                        if (event.getType() == LineEvent.Type.STOP) {
+                            queue.getPlayImmediately().remove(copy);
+                            queue.alertBinds();
+                            c.close();
+                        }
+                    })
+            );
+            byte[] data = this.filenameToPCM.get(copy.file);
+            c.open(
+                    new AudioInputStream(
+                            new ByteArrayInputStream(data),
+                            TARGET_FORMAT,
+                            data.length
+                    )
+            );
+            c.start();
+        } catch (Exception e) {
+            // ignore
             e.printStackTrace();
         }
     }

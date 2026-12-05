@@ -35,6 +35,28 @@
         "fadeType": "linear"
       }
     ],
+    "fadeOutFully": [
+      {
+        "type": "fader",
+        "startKey": "-1000",
+        "endKey": "-0",
+        "keyframe": "volume",
+        "startValue": 0,
+        "endValue": 1,
+        "fadeType": "linear"
+      }
+    ],
+    "longFade": [
+      {
+        "type": "fader",
+        "startKey": "-4000",
+        "endKey": "-0",
+        "keyframe": "volume",
+        "startValue": 0,
+        "endValue": 1,
+        "fadeType": "linear"
+      }
+    ],
     "constantLowVolume": [
       {
         "type": "fader",
@@ -72,14 +94,14 @@
   "cues": [
     {
       "id": "cake-by-the-ocean",
-      "number": "2",
+      "number": "212",
       "kind": "audio",
-      "name": "Cake by the Ocean",
+      "name": "[2.1] Cake by the Ocean",
       "group": "music",
-      "hotkey": "F2",
+      "hotkey": "Q",
       "note": {
         "scene": "2.1",
-        "line": "The revelers are entering!"
+        "text": "The revelers are entering!"
       },
       "mode": "sequence",
       "output": "main",
@@ -178,13 +200,13 @@
     },
     {
       "id": "break-loop-cbto",
-      "number": "3",
+      "number": "213",
       "kind": "action",
-      "name": "Break Loop (CBTO)",
-      "hotkey": "F3",
+      "name": "[2.1] CBTO Break Loop",
+      "hotkey": "W",
       "note": {
-        "scene": "1.2",
-        "line": "Light change to interior"
+        "scene": "2.1",
+        "text": "End of dialogue"
       },
       "action": "break",
       "targets": [
@@ -193,20 +215,439 @@
     },
     {
       "id": "cbto-refrain",
-      "name": "Refrain (CBTO)",
-      "number": "4",
+      "name": "[2.1] Refrain (CBTO)",
+      "number": "214",
       "kind": "audio",
       "group": "music",
-      "hotkey": "3",
+      "hotkey": "E",
       "note": {
         "scene": "2.1",
-        "line": "The revelers are entering!"
+        "text": "End of dialogue"
       },
       "mode": "sequence",
       "output": "main",
       "tracks": [
         {
           "file": "12-@2.1.B.1.7.wav"
+        }
+      ]
+    },
+    {
+      "id": "preshow",
+      "name": "[1.1] Pre-Show",
+      "number": "11",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "1",
+      "note": {
+        "scene": "1.1",
+        "text": "Pre-Show (on cue from SM)"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "stateside-preshow.wav",
+          "filters": [
+            {
+              "preset": "longFade"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "influencer-music",
+      "name": "[1.1 -> 1.3] Influencer Music",
+      "number": "13",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "2",
+      "note": {
+        "scene": "1.1 -> 1.3",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "confident.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shutter",
+      "name": "[1.3] Camera Shutter",
+      "number": "132",
+      "kind": "audio",
+      "group": "sfx",
+      "hotkey": "R",
+      "note": {
+        "scene": "1.3",
+        "text": "\"smile at no man's jest\" // \"eat when I have no stomach\" // Conrade starts speaking"
+      },
+      "mode": "parallel",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "shutter-sfx.wav"
+        }
+      ]
+    },
+    {
+      "id": "murder-on-the-dancefloor",
+      "name": "[1.3 -> 2.1] Murder on the Dancefloor",
+      "number": "21",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "3",
+      "note": {
+        "scene": "1.3 -> 2.1",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "murder-on-the-dancefloor.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obedear-stateside",
+      "name": "[2.2 -> 2.3] Obedear & Stateside (non-vocal)",
+      "number": "23",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "4",
+      "note": {
+        "scene": "2.2 -> 2.3",
+        "text": "End of previous scene and beginning of new scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "obedear-beginning.wav",
+          "loop": "true"
+        },
+        {
+          "file": "stateside-verse-1.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            },
+            {
+              "preset": "fadeIn"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obedear-skip",
+      "name": "[2.2 -> 2.3] Obedear Skip",
+      "kind": "action",
+      "number": "231",
+      "targets": [
+        "obedear-beginning.wav"
+      ],
+      "action": "skip",
+      "hotkey": "Z",
+      "note": {
+        "scene": "2.2 -> 2.3",
+        "text": "When 2.3 starts"
+      }
+    },
+    {
+      "id": "stateside-verse-2",
+      "name": "[2.3 -> 3.1] Stateside Verse 2",
+      "number": "31",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "5",
+      "note": {
+        "scene": "3.1",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "stateside-verse-2.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beyonce-run-the-world",
+      "name": "[3.1 -> 3.3A] Beyonce Run the World",
+      "number": "331",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "6",
+      "note": {
+        "scene": "3.3A",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "beyonce-run-the-world.wav"
+        }
+      ]
+    },
+    {
+      "id": "angel-sfx",
+      "name": "[3.3A] Angel SFX",
+      "number": "332",
+      "kind": "audio",
+      "group": "sfx",
+      "hotkey": "T",
+      "note": {
+        "scene": "2.1",
+        "text": "End of dialogue"
+      },
+      "mode": "parallel",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "angel-sfx.wav"
+        }
+      ]
+    },
+    {
+      "id": "dracula",
+      "name": "[3.3A -> 3.2] Dracula",
+      "number": "321",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "7",
+      "note": {
+        "scene": "3.3A",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "dracula.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hey-noddy-noddy",
+      "name": "[3.2 -> 3.3B] Hey Nonny Nonny",
+      "number": "332",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "8",
+      "note": {
+        "scene": "3.3B",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "hnn.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stateside-verse-3",
+      "name": "[3.3B -> 3.4] Stateside Verse 3",
+      "number": "34",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "9",
+      "note": {
+        "scene": "3.4",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "stateside-verse-3.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knock-sfx",
+      "name": "[3.4B] Knock SFX",
+      "number": "341",
+      "kind": "audio",
+      "group": "sfx",
+      "hotkey": "Y",
+      "note": {
+        "scene": "3.4B",
+        "text": "\"Not a false gallop\""
+      },
+      "mode": "parallel",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "knock.wav"
+        }
+      ]
+    },
+    {
+      "id": "wedding-bells",
+      "name": "[3.5 -> 4.1] Wedding Bells",
+      "number": "41",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "0",
+      "note": {
+        "scene": "4.1",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "wedding-bells.wav"
+        }
+      ]
+    },
+    {
+      "id": "dtf",
+      "name": "[4.2] Down the Field",
+      "number": "42",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "A",
+      "note": {
+        "scene": "4.2",
+        "text": "Watch Entrance"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "dtf.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apple-pay-sfx",
+      "name": "[5.1] Apple Pay",
+      "number": "51",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "U",
+      "note": {
+        "scene": "5.1",
+        "text": "\"God save the foundation!\""
+      },
+      "mode": "parallel",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "apple-pay-sfx.wav"
+        }
+      ]
+    },
+    {
+      "id": "my-immortal",
+      "name": "[5.2 -> 5.3] My Immortal",
+      "number": "53",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "P",
+      "note": {
+        "scene": "5.3",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "my-immortal.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "not-alone",
+      "name": "[5.3 -> 5.4] Not Alone",
+      "number": "54",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "L",
+      "note": {
+        "scene": "5.4",
+        "text": "Beginning of scene"
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "not-alone.wav",
+          "filters": [
+            {
+              "preset": "fadeOutFully"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "curtains",
+      "name": "[Curtains] True Love",
+      "number": "10000",
+      "kind": "audio",
+      "group": "music",
+      "hotkey": "M",
+      "note": {
+        "scene": "5.4",
+        "text": "\"Strike up, pipers\""
+      },
+      "mode": "sequence",
+      "output": "main",
+      "tracks": [
+        {
+          "file": "true-love.wav"
         }
       ]
     }

@@ -1,9 +1,14 @@
 package com.steinbergfour.max.control.queue;
 
+import com.steinbergfour.max.Main;
 import com.steinbergfour.max.model.ActionCue;
 import com.steinbergfour.max.model.FilterSpec;
 import com.steinbergfour.max.model.Track;
 
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.Clip;
+import javax.sound.sampled.LineEvent;
+import java.io.ByteArrayInputStream;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -16,11 +21,13 @@ public class TrackQueue {
     private final Queue<Track> queue;
     private final List<Track> playImmediately;
     private final List<Runnable> binds;
+    private Main main;
 
-    public TrackQueue() {
+    public TrackQueue(Main main) {
         this.queue = new LinkedBlockingQueue<>();
         this.playImmediately = Collections.synchronizedList(new LinkedList<>());
         this.binds = new LinkedList<>();
+        this.main = main;
         // audio engine should play the top of the queue and everything in playImmediately at the same time, and remove them when done
     }
 
@@ -57,6 +64,7 @@ public class TrackQueue {
         );
 
         this.playImmediately.add(copy);
+        this.main.getAudioEngine().fafo(copy, this);
         this.alertBinds();
     }
 
@@ -69,7 +77,7 @@ public class TrackQueue {
 
     }
 
-    private void alertBinds() {
+    public void alertBinds() {
         for (var bind : this.binds) {
             bind.run();
         }
@@ -107,6 +115,23 @@ public class TrackQueue {
                 if (target.equals("*")) {
                     this.queue.clear();
                     this.playImmediately.clear();
+                } else {
+                    Track t = null;
+                    for (var track : this.queue) {
+                        if(track.file.equals(target)) {
+                            t = track;
+                            break;
+                        }
+                    }
+                    this.queue.remove(t);
+                    t = null;
+                    for (var track : this.playImmediately) {
+                        if(track.file.equals(target)) {
+                            t = track;
+                            break;
+                        }
+                    }
+                    this.playImmediately.remove(t);
                 }
                 break;
             case BREAK:

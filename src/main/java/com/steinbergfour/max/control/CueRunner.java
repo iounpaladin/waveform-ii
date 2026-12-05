@@ -12,7 +12,7 @@ public class CueRunner {
     private CueRunner(Show show, Main main) {
         this.show = show;
         this.main = main;
-        this.queue = new TrackQueue();
+        this.queue = new TrackQueue(main);
     }
 
     public static CueRunner of(Show show, Main main) {

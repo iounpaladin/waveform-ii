@@ -77,6 +77,7 @@ public class TrackQueue {
 
     public void popQueue() {
         this.queue.poll();
+        this.alertBinds();
     }
 
     public Track topQueue() {

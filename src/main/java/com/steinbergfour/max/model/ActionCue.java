@@ -24,6 +24,7 @@ public record ActionCue(
         @JsonProperty("resume") RESUME,
         @JsonProperty("stop")   STOP,
         @JsonProperty("fade")   FADE,
-        @JsonProperty("skip")   SKIP
+        @JsonProperty("skip")   SKIP,
+        @JsonProperty("break")  BREAK
     }
 }

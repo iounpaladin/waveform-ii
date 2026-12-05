@@ -6,6 +6,7 @@ import com.steinbergfour.max.control.HotkeyMap;
 import com.steinbergfour.max.model.*;
 import com.sun.javafx.collections.ImmutableObservableList;
 import com.sun.source.tree.Tree;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
@@ -202,7 +203,7 @@ public class Controller implements Initializable {
             newRoot.getChildren().add(output);
             if (audioCue.filters() != null) newRoot.getChildren().add(filters);
             if (audioCue.tracks() != null) newRoot.getChildren().add(tracks);
-        } // todo: show a progress bar for each track
+        }
 
         detailView.setRoot(newRoot);
         newRoot.setExpanded(true);
@@ -237,7 +238,7 @@ public class Controller implements Initializable {
     public void draw() {
         GraphicsContext gc = fft.getGraphicsContext2D();
         gc.clearRect(0, 0, fft.getWidth(), fft.getHeight());
-        System.out.println("draw");
+        System.out.println("draw"); // todo: levels
     }
 
     private void updateData(List<Cue> cues) {
@@ -262,22 +263,24 @@ public class Controller implements Initializable {
 
     @SuppressWarnings("unchecked")
     private void updateQueue() {
-        var queue = new TreeItem<>(new TrackCell(null, true, "Queue"));
-        for (var item : this.getMain().getCueRunner().getQueue().getQueue()) {
-            var treeItem = new TreeItem<>(new TrackCell(item, false, ""));
-            queue.getChildren().add(treeItem);
-        }
-        var nowPlaying = new TreeItem<>(new TrackCell(null, true, "Now Playing"));
-        for (var item : this.getMain().getCueRunner().getQueue().getPlayImmediately()) {
-            var treeItem = new TreeItem<>(new TrackCell(item, false, ""));
-            nowPlaying.getChildren().add(treeItem);
-        }
-        var combine = new TreeItem<>(new TrackCell(null, true, "Playing"));
-        combine.setExpanded(true);
-        nowPlaying.setExpanded(true);
-        queue.setExpanded(true);
-        combine.getChildren().addAll(queue,  nowPlaying);
-        this.queue.setRoot(combine);
+        Platform.runLater(() -> {
+            var queue = new TreeItem<>(new TrackCell(null, true, "Queue"));
+            for (var item : this.getMain().getCueRunner().getQueue().getQueue()) {
+                var treeItem = new TreeItem<>(new TrackCell(item, false, ""));
+                queue.getChildren().add(treeItem);
+            }
+            var nowPlaying = new TreeItem<>(new TrackCell(null, true, "Now Playing"));
+            for (var item : this.getMain().getCueRunner().getQueue().getPlayImmediately()) {
+                var treeItem = new TreeItem<>(new TrackCell(item, false, ""));
+                nowPlaying.getChildren().add(treeItem);
+            }
+            var combine = new TreeItem<>(new TrackCell(null, true, "Playing"));
+            combine.setExpanded(true);
+            nowPlaying.setExpanded(true);
+            queue.setExpanded(true);
+            combine.getChildren().addAll(queue, nowPlaying);
+            this.queue.setRoot(combine);
+        });
     }
 
     public Cue getSelection() {

@@ -36,9 +36,8 @@ public class Main extends Application {
     }
 
     @Override
-    public void start(Stage stage) throws Exception { // todo: add right side panel for queue and details about playing cues,
-        // move levels bar to centre bottom and remove fft
-        this.show = ShowLoader.load(Path.of("data/sample.json"));
+    public void start(Stage stage) throws Exception {
+        this.show = ShowLoader.load(Path.of("maan/maan.json"));
 
         try {
             ShowValidator.validate(this.show);
@@ -47,11 +46,12 @@ public class Main extends Application {
             System.exit(1);
         }
 
-        this.engine = new AudioEngine();
+        this.engine = new AudioEngine(this.show, this);
         this.cueRunner = CueRunner.of(show, this);
+        this.engine.setup();
         this.mapper = HotkeyMap.of(show, this.cueRunner);
 
-        FXMLLoader  loader = new FXMLLoader();
+        FXMLLoader loader = new FXMLLoader();
         Parent root = loader.load(Objects.requireNonNull(getClass().getClassLoader().getResource("Main.fxml")).openStream());
         this.controller = loader.getController();
 
@@ -72,6 +72,10 @@ public class Main extends Application {
                 ControllerEvent.CUE_DATA,
                 new Object[]{this.show.cues()}
         );
+
+        stage.setOnCloseRequest((event -> {
+            this.engine.scheduler.shutdown();
+        }));
     }
 
     public void sendToController(ControllerEvent event, Object[] data) {

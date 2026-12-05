@@ -8,7 +8,13 @@ public record FilterSpec(
         FilterType type,    // set for inline filters
         Double freq,
         Double q,
-        Double gain) {
+        Double gain,
+        String startKey,
+        String endKey,
+        String keyframe,
+        Double startValue,
+        Double endValue,
+        ActionParams.Curve fadeType) {
 
     public boolean isPresetRef() { return preset != null; }
 

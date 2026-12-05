@@ -43,7 +43,7 @@ public class CueRunner {
         if (c instanceof ActionCue axn) {
             switch (axn.action()) {
                 case FADE:
-                    break; // todo
+                case BREAK:
                 case SKIP:
                 case STOP:
 //                case PAUSE:

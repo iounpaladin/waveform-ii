@@ -37,6 +37,7 @@ public record ActionParams(
 
     public enum Curve {
         @JsonProperty("linear") LINEAR,
-        @JsonProperty("log")    LOG
+        @JsonProperty("log")    LOG,
+        @JsonProperty("cubic")  CUBIC
     }
 }
